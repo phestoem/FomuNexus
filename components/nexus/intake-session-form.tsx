@@ -46,15 +46,16 @@ function MicrophoneIcon({ size = 20 }: { size?: number }) {
 async function requestNextStep(
   sessionId: string,
   userInput?: string,
+  fieldKey?: string,
 ): Promise<NexusNextStepResponse> {
   const response = await fetch("/api/nexus/next-step", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(
-      userInput !== undefined && userInput.length > 0
-        ? { sessionId, userInput }
-        : { sessionId },
-    ),
+    body: JSON.stringify({
+      sessionId,
+      ...(userInput !== undefined && userInput.length > 0 ? { userInput } : {}),
+      ...(fieldKey ? { fieldKey } : {}),
+    }),
   });
 
   if (!response.ok) {
@@ -866,7 +867,11 @@ export function IntakeSessionForm({
     setSessionError(null);
 
     try {
-      const response = await requestNextStep(sessionId, submittedInput);
+      const response = await requestNextStep(
+        sessionId,
+        submittedInput,
+        currentQuestion?.fieldKey,
+      );
       applyResponse(response);
     } catch (submitError) {
       setError(

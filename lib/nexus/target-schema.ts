@@ -334,6 +334,25 @@ export function isFieldValuePresent(
   return true;
 }
 
+/**
+ * True when this prompt was already stored. A retry after the answer is saved
+ * but the next-question response never reaches the client must not be extracted
+ * into a later field.
+ */
+export function isActivePromptAlreadyAnswered(
+  fieldKey: string | undefined,
+  capturedData: Record<string, JsonValue>,
+  targetSchema: TargetSchema,
+): boolean {
+  if (!fieldKey) {
+    return false;
+  }
+
+  return isFieldValuePresent(capturedData[fieldKey], {
+    required: getRequiredFieldKeys(targetSchema).has(fieldKey),
+  });
+}
+
 export function resolveComponentType(
   property: TargetSchemaProperty,
 ): ComponentType {
