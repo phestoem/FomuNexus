@@ -25,6 +25,7 @@ import {
   getMissingFields,
   getRequiredFieldKeys,
   getSchemaFieldDefinitions,
+  isActivePromptAlreadyAnswered,
   isAgentSkippedFieldValue,
   isPollutedFieldValue,
   isSkippedPlaceholderValue,
@@ -906,7 +907,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const { sessionId, userInput } = parsedBody.data;
+    const { sessionId, userInput, fieldKey } = parsedBody.data;
 
     const session = await prisma.formSession.findUnique({
       where: { id: sessionId },
@@ -952,7 +953,13 @@ export async function POST(request: Request) {
     let skippedFields: string[] = [];
     let agentSkippedFields: string[] = [];
 
-    if (userInput && userInput.trim().length > 0) {
+    const promptAlreadyAnswered = isActivePromptAlreadyAnswered(
+      fieldKey,
+      capturedData,
+      targetSchema,
+    );
+
+    if (userInput && userInput.trim().length > 0 && !promptAlreadyAnswered) {
       const missingFieldsBeforeExtraction = getMissingFields(
         targetSchema,
         capturedData,

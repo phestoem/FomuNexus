@@ -109,6 +109,7 @@ export const questionGenerationResultSchema = z.object({
 export const nexusNextStepRequestSchema = z.object({
   sessionId: z.string().min(1),
   userInput: z.string().optional(),
+  fieldKey: z.string().min(1).optional(),
 });
 
 export const toneProfileSchema = z.object({
