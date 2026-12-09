@@ -298,6 +298,20 @@ export function buildAgentSkippedFieldValue(reason: string): AgentSkippedFieldVa
   };
 }
 
+function readOwnCapturedValue(
+  capturedData: Record<string, JsonValue>,
+  fieldKey: string,
+): JsonValue | undefined {
+  // Schema keys are caller-defined. A missing key must not resolve through
+  // Object.prototype — `constructor` is a legal field key, and the inherited
+  // function would otherwise count as a saved answer.
+  if (!Object.hasOwn(capturedData, fieldKey)) {
+    return undefined;
+  }
+
+  return capturedData[fieldKey];
+}
+
 export function isFieldValuePresent(
   value: JsonValue | undefined,
   options?: { required?: boolean },
@@ -428,7 +442,9 @@ export function getMissingFields(
 
   return getSchemaFieldDefinitions(targetSchema).filter((field) => {
     const isRequired = requiredKeys.has(field.key);
-    return !isFieldValuePresent(capturedData[field.key], { required: isRequired });
+    return !isFieldValuePresent(readOwnCapturedValue(capturedData, field.key), {
+      required: isRequired,
+    });
   });
 }
 
@@ -482,7 +498,7 @@ export function stripInvalidRequiredFieldValues(
   const cleaned: Record<string, JsonValue> = { ...capturedData };
 
   for (const fieldKey of requiredKeys) {
-    const value = cleaned[fieldKey];
+    const value = readOwnCapturedValue(cleaned, fieldKey);
 
     if (isAgentSkippedFieldValue(value)) {
       continue;
